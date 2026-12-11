@@ -8,10 +8,10 @@
   <img src="assets/section-work-light.svg" width="100%" alt="Selected work">
 </picture>
 
-<a href="https://tcf-coach-dun.vercel.app"><picture>
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/plate-tcf-dark.svg">
   <img src="assets/plate-tcf-light.svg" width="100%" alt="01 TCF Coach: a French exam coach that remembers what you got wrong. Landing page, headlined 'French practice that remembers what you got wrong.' Notes: the promise, in the learner's own words; start as a guest, with no sign-up wall; each session is planned from your own recurring mistakes.">
-</picture></a>
+</picture>
 
 [Try it, no sign-up](https://tcf-coach-dun.vercel.app) · [Source](https://github.com/HomieL/tcf-french-agent)
 
@@ -28,10 +28,10 @@
 
 </details>
 
-<a href="https://github.com/HomieL/holmesgpt-kueue-toolset"><picture>
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/plate-kueue-dark.svg">
   <img src="assets/plate-kueue-light.svg" width="100%" alt="02 A Kueue toolset for HolmesGPT: helps an open-source AI on-call agent explain why a GPU job is stuck. A terminal transcript of a real run: HolmesGPT explains that the Job gpu-train is stuck because its ClusterQueue has 2 GPUs of quota and the Job asks for 3, citing QuotaReserved=False, and suggests two fixes.">
-</picture></a>
+</picture>
 
 [Source](https://github.com/HomieL/holmesgpt-kueue-toolset) · [HolmesGPT](https://github.com/HolmesGPT/holmesgpt)
 
@@ -47,17 +47,17 @@
 
 </details>
 
-<a href="https://homiel.github.io/trace-run/"><picture>
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/plate-trace-dark.svg">
   <img src="assets/plate-trace-light.svg" width="100%" alt="03 trace.run: interview algorithms, one line at a time, with a small guide named Bit. Stepping through Number of Islands. Notes: tags light up the lines that give a pattern away; Bit explains each of the 105 steps, out loud if you like; the grid redraws as each line runs.">
-</picture></a>
+</picture>
 
 [Open it](https://homiel.github.io/trace-run/) · [Source](https://github.com/HomieL/trace-run)
 
-<a href="https://homiel.github.io/algo-quest/"><picture>
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/plate-algo-dark.svg">
   <img src="assets/plate-algo-light.svg" width="100%" alt="04 AlgoQuest: short, game-like lessons for algorithm patterns. The course map. Notes: a mascot, so practice feels like play; progress lives in the browser, no account needed; one clear next step, always within reach.">
-</picture></a>
+</picture>
 
 [Play a lesson](https://homiel.github.io/algo-quest/) · [Source](https://github.com/HomieL/algo-quest)
 
