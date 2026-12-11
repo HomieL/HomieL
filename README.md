@@ -3,6 +3,8 @@
   <img src="assets/hero-light.svg" width="100%" alt="Hi, I'm Adalyn. Product designer turned software engineer. I design and build software for the moment someone gets stuck, and I try to be kind to them while they are. Now: M.S. Computer Science at Northeastern, GPA 4.0. Before: five years in product design, at Comcast and startups. Seeking: Summer 2027 SDE internship. Based in the San Francisco Bay Area.">
 </picture>
 
+**Portfolio:** [homiel.github.io](https://homiel.github.io), with interactive, annotated case studies
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/section-work-dark.svg">
   <img src="assets/section-work-light.svg" width="100%" alt="Selected work">
