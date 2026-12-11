@@ -1,160 +1,269 @@
 #!/usr/bin/env python3
-"""Draw the profile's artwork: a sunrise hero, annotated project plates and a path.
+"""Typeset the profile artwork.
 
-Everything comes from one small palette ("morning light" and its dusk twin) so
-light and dark mode feel like the same page at two times of day. Screenshots in
-shots/ are real captures of each project, embedded so GitHub can render them
-inside an <img>. Run `python build.py` and commit assets/.
+Design system
+  canvas   880 px wide for every image, so type renders at one scale on the page
+  spacing  4 / 8 / 16 / 24 / 32 / 48 / 56
+  type     Fraunces Soft (display, titles, notes), Inter (text), JetBrains Mono (labels, code)
+           display 60 · title 30 · lead 18/30 · body 17 · small 13.5/20 · label 11-12 mono caps
+  color    warm neutrals plus one terracotta accent; every text color passes WCAG AA
+           on both the page and the plate backgrounds, in light and dark
+
+Fonts are OFL-licensed, instanced from the variable masters in fonts/, subset to the
+glyphs each image uses and embedded, so the page looks the same on every platform.
+
+    pip install fonttools
+    python build.py        # downloads the fonts into fonts/ on first run
 """
 
 from __future__ import annotations
 
 import base64
+import io
 import math
+import urllib.request
+from collections import defaultdict
+from functools import lru_cache
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-ROOT = Path(__file__).resolve().parent
-OUT = ROOT / "assets"
-SHOTS = ROOT / "shots"
+from fontTools import subset
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 
-SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif"
-SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
-MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace"
+ROOT = Path(__file__).resolve().parent
+OUT, SHOTS, FONTS = ROOT / "assets", ROOT / "shots", ROOT / "fonts"
+W = 880
+
+FRAUNCES = "Fraunces[SOFT,WONK,opsz,wght].ttf"
+FRAUNCES_I = "Fraunces-Italic[SOFT,WONK,opsz,wght].ttf"
+INTER = "Inter[opsz,wght].ttf"
+MONO = "JetBrainsMono[wght].ttf"
+
+FACES = {
+    "display": (FRAUNCES, {"wght": 400, "opsz": 72, "SOFT": 100, "WONK": 0}),
+    "title": (FRAUNCES, {"wght": 480, "opsz": 36, "SOFT": 100, "WONK": 0}),
+    "italic": (FRAUNCES_I, {"wght": 380, "opsz": 24, "SOFT": 100, "WONK": 0}),
+    "text": (INTER, {"wght": 400, "opsz": 16}),
+    "medium": (INTER, {"wght": 540, "opsz": 16}),
+    "mono": (MONO, {"wght": 420}),
+    "mono-bold": (MONO, {"wght": 600}),
+}
 
 THEMES = {
     "light": {
-        "sky0": "#FFF9F0", "sky1": "#FDEBD6", "sky2": "#F8D3B6",
-        "ground0": "#FBF1E5", "ground1": "#F5E4D2",
-        "sun0": "#FFD98A", "sun1": "#F6A04D",
-        "ink": "#2B211B", "muted": "#6F5F54", "faint": "#A8978A", "line": "#2B211B",
-        "peach": "#E9785A", "amber": "#D9862B", "sage": "#5E9470",
-        "mat": "#FBF6EE", "mat_border": "#EEE2D3", "chrome": "#F3EBE0", "window_border": "#E4D7C6",
+        "text1": "#2A1F1A", "text2": "#5A4C44", "text3": "#74655B",
+        "accent": "#B4552F", "accent_soft": "#F4CFB4", "sage": "#3B7A55",
+        "mat": "#FAF6F1", "mat_line": "#ECE2D6", "rule": "#E3D8CB",
+        "bar": "#F1EAE1", "bar_line": "#E2D6C8", "shadow": 0.10, "ring": "#FAF6F1",
     },
     "dark": {
-        "sky0": "#100E16", "sky1": "#231A26", "sky2": "#4A2C2A",
-        "ground0": "#1C1512", "ground1": "#15100D",
-        "sun0": "#FFC57A", "sun1": "#E8744A",
-        "ink": "#F5EADF", "muted": "#CBB9AA", "faint": "#8C7B6E", "line": "#F5EADF",
-        "peach": "#FF9776", "amber": "#F2B05E", "sage": "#8CC79C",
-        "mat": "#17120F", "mat_border": "#2C231D", "chrome": "#221B17", "window_border": "#3A2F27",
+        "text1": "#F3EAE2", "text2": "#D2C4B8", "text3": "#A99B90",
+        "accent": "#EE9F7B", "accent_soft": "#5A3424", "sage": "#7CC79A",
+        "mat": "#15120F", "mat_line": "#2B241E", "rule": "#2E2721",
+        "bar": "#1F1A16", "bar_line": "#352C25", "shadow": 0.45, "ring": "#15120F",
     },
 }
 
-TERMINAL = {"bg": "#201A16", "text": "#F2E7DA", "dim": "#9C8B7D"}
+TERMINAL = {"bg": "#1D1915", "text": "#EFE5DA", "dim": "#A39385", "hot": "#F4A47F",
+            "root": "#EBC07A", "prompt": "#8FCFA6"}
 
 
-def doc(w: int, h: int, title: str, desc: str, body: str, t: dict, css: str = "", defs: str = "") -> str:
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-labelledby="title desc">
-<title id="title">{escape(title)}</title>
-<desc id="desc">{escape(desc)}</desc>
+# --- fonts -----------------------------------------------------------------
+
+FONT_SOURCE = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
+FONT_DIRS = {FRAUNCES: "fraunces", FRAUNCES_I: "fraunces", INTER: "inter", MONO: "jetbrainsmono"}
+
+
+def ensure_font(filename: str) -> None:
+    """Fetch a variable master from google/fonts (OFL) the first time it is needed."""
+    path = FONTS / filename
+    if not path.exists():
+        FONTS.mkdir(exist_ok=True)
+        url = FONT_SOURCE + FONT_DIRS[filename] + "/" + filename.replace("[", "%5B").replace("]", "%5D")
+        urllib.request.urlretrieve(url, path)
+
+
+@lru_cache(maxsize=None)
+def face_bytes(face: str) -> bytes:
+    filename, axes = FACES[face]
+    ensure_font(filename)
+    font = instancer.instantiateVariableFont(TTFont(FONTS / filename), axes)
+    buf = io.BytesIO()
+    font.save(buf)
+    return buf.getvalue()
+
+
+@lru_cache(maxsize=None)
+def face_metrics(face: str) -> tuple[dict, dict, int]:
+    font = TTFont(io.BytesIO(face_bytes(face)))
+    return font.getBestCmap(), font["hmtx"].metrics, font["head"].unitsPerEm
+
+
+def measure(text: str, face: str, size: float, tracking: float = 0) -> float:
+    cmap, hmtx, upm = face_metrics(face)
+    units = sum(hmtx[cmap.get(ord(c), ".notdef")][0] for c in text)
+    return units / upm * size + tracking * size * len(text)
+
+
+def wrap(text: str, face: str, size: float, width: float) -> list[str]:
+    lines, cur = [], ""
+    for word in text.split():
+        trial = f"{cur} {word}".strip()
+        if cur and measure(trial, face, size) > width:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = trial
+    return lines + [cur]
+
+
+def embedded_font(face: str, chars: set[str]) -> str:
+    font = TTFont(io.BytesIO(face_bytes(face)))
+    options = subset.Options()
+    options.layout_features = ["kern", "liga", "calt"]
+    options.name_IDs = []
+    options.notdef_outline = True
+    subsetter = subset.Subsetter(options)
+    subsetter.populate(text="".join(sorted(chars)) + " ")
+    subsetter.subset(font)
+    buf = io.BytesIO()
+    font.save(buf)
+    data = base64.b64encode(buf.getvalue()).decode()
+    return f"@font-face {{ font-family: 'f-{face}'; src: url(data:font/ttf;base64,{data}) format('truetype'); }}"
+
+
+# --- canvas ----------------------------------------------------------------
+
+class Canvas:
+    def __init__(self, height: float, title: str, desc: str) -> None:
+        self.height, self.title, self.desc = height, title, desc
+        self.parts: list[str] = []
+        self.defs: list[str] = []
+        self.css: list[str] = []
+        self.used: dict[str, set[str]] = defaultdict(set)
+
+    def add(self, svg: str) -> None:
+        self.parts.append(svg)
+
+    def text(self, x: float, y: float, s: str, face: str, size: float, fill: str,
+             anchor: str = "start", tracking: float = 0, cls: str = "") -> None:
+        self.used[face].update(s)
+        spacing = f' letter-spacing="{tracking * size:.2f}"' if tracking else ""
+        klass = f' class="{cls}"' if cls else ""
+        self.parts.append(
+            f'<text x="{x:.1f}" y="{y:.1f}" font-family="f-{face}" font-size="{size}" fill="{fill}" '
+            f'text-anchor="{anchor}"{spacing}{klass} xml:space="preserve">{escape(s)}</text>')
+
+    def render(self) -> str:
+        fonts = "\n".join(embedded_font(face, chars) for face, chars in sorted(self.used.items()))
+        css = "\n".join(self.css)
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{W}" height="{self.height:.0f}" viewBox="0 0 {W} {self.height:.0f}" role="img" aria-labelledby="title desc">
+<title id="title">{escape(self.title)}</title>
+<desc id="desc">{escape(self.desc)}</desc>
 <style>
-text {{ font-family: {SANS}; fill: {t['ink']}; }}
-.serif {{ font-family: {SERIF}; }}
-.mono {{ font-family: {MONO}; white-space: pre; }}
-.muted {{ fill: {t['muted']}; }}
-.faint {{ fill: {t['faint']}; }}
+{fonts}
 {css}
 @media (prefers-reduced-motion: reduce) {{ * {{ animation: none !important; }} }}
 </style>
-<defs>{defs}</defs>
-{body}
+<defs>{''.join(self.defs)}</defs>
+{''.join(self.parts)}
 </svg>
 """
 
 
+def label(c: Canvas, x: float, y: float, s: str, fill: str, anchor: str = "start", size: float = 11.5) -> None:
+    c.text(x, y, s.upper(), "mono", size, fill, anchor=anchor, tracking=0.08)
+
+
 # --- hero ------------------------------------------------------------------
 
+HERO_FACTS = [
+    ("Now", "M.S. Computer Science at Northeastern, GPA 4.0"),
+    ("Before", "Five years in product design, at Comcast and startups"),
+    ("Seeking", "Summer 2027 SDE internship"),
+    ("Based", "San Francisco Bay Area"),
+]
+HERO_LINE = "I design and build software for the moment someone gets stuck, and I try to be kind to them while they are."
+
+
 def hero(t: dict) -> str:
-    w, h, horizon = 880, 380, 300
-    sun_x, sun_r = 690, 74
+    left_w, right_x = 524, 576
+    right_w = W - right_x
+    c = Canvas(0, "Hi, I'm Adalyn.",
+               "Product designer turned software engineer. " + HERO_LINE + " " +
+               ". ".join(f"{k}: {v}" for k, v in HERO_FACTS) + ".")
 
-    ticks = "".join(
-        f'<line x1="{x}" y1="{horizon}" x2="{x}" y2="{horizon + (7 if x % 200 == 40 else 4)}" stroke="{t["line"]}" stroke-opacity="0.35"/>'
-        for x in range(40, w - 39, 20)
-    )
-    ruler_labels = "".join(
-        f'<text x="{x + 3}" y="{horizon + 17}" class="mono faint" font-size="9">{x - 40}</text>'
-        for x in (40, 240, 440)
-    )
+    label(c, 0, 16, "Product designer → software engineer", t["text3"])
+    c.text(-3, 92, "Hi, I’m Adalyn.", "display", 60, t["text1"], tracking=-0.012)
 
-    defs = f"""
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="{t['sky0']}"/><stop offset="0.6" stop-color="{t['sky1']}"/><stop offset="1" stop-color="{t['sky2']}"/>
-</linearGradient>
-<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="{t['ground0']}"/><stop offset="1" stop-color="{t['ground1']}"/>
-</linearGradient>
-<radialGradient id="sun" cx="0.45" cy="0.4" r="0.65">
-  <stop offset="0" stop-color="{t['sun0']}"/><stop offset="1" stop-color="{t['sun1']}"/>
-</radialGradient>
-<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="26"/></filter>
-<clipPath id="card"><rect width="{w}" height="{h}" rx="24"/></clipPath>
-<clipPath id="above"><rect width="{w}" height="{horizon}"/></clipPath>"""
+    size, lead = 18, 30
+    lines = wrap(HERO_LINE, "text", size, left_w)
+    first = 140
+    for i, line in enumerate(lines):
+        if " kind " in f" {line} ":
+            before = line[: line.index("kind")]
+            cap = 6  # half the stroke width: round caps reach past the path ends
+            x0 = measure(before, "text", size) - 2 + cap
+            x1 = measure(before + "kind", "text", size) + 2 - cap
+            y = first + i * lead - 5
+            length = x1 - x0 + 2 * cap
+            c.css.append(f"""
+.mark {{ stroke-dasharray: {length:.0f}; animation: mark 1.1s cubic-bezier(.4,0,.2,1) .5s both; }}
+@keyframes mark {{ from {{ stroke-dashoffset: {length:.0f}; }} to {{ stroke-dashoffset: 0; }} }}""")
+            c.add(f'<path class="mark" d="M{x0:.1f} {y + 1:.1f} Q{(x0 + x1) / 2:.1f} {y - 2:.1f} {x1:.1f} {y:.1f}" '
+                  f'stroke="{t["accent_soft"]}" stroke-width="12" stroke-linecap="round" fill="none"/>')
+    for i, line in enumerate(lines):
+        c.text(0, first + i * lead, line, "text", size, t["text2"])
+    left_bottom = first + (len(lines) - 1) * lead + 8
 
-    birds = f"""
-<g class="birds" fill="none" stroke="{t['ink']}" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round">
-  <path d="M520 112 q6 -6 12 0 q6 -6 12 0"/>
-  <path d="M552 96 q4.5 -4.5 9 0 q4.5 -4.5 9 0"/>
-</g>"""
+    # Facts, set as a quiet spec table aligned to the display line's cap height.
+    y = 46
+    value_x, value_w = right_x + 72, right_w - 72
+    c.add(f'<line x1="{right_x}" y1="{y + 0.5}" x2="{W}" y2="{y + 0.5}" stroke="{t["rule"]}"/>')
+    for key, value in HERO_FACTS:
+        indent = 14 if key == "Seeking" else 0
+        vlines = wrap(value, "text", 14, value_w - indent - 8)
+        base = y + 24
+        label(c, right_x, base, key, t["text3"], size=10.5)
+        if indent:
+            c.add(f'<circle cx="{value_x + 4}" cy="{base - 4.5}" r="3.5" fill="{t["sage"]}"/>')
+        for j, vl in enumerate(vlines):
+            c.text(value_x + indent, base + j * 20, vl, "text", 14, t["text1"])
+        y = base + (len(vlines) - 1) * 20 + 14
+        c.add(f'<line x1="{right_x}" y1="{y + 0.5}" x2="{W}" y2="{y + 0.5}" stroke="{t["rule"]}"/>')
+    c.height = max(left_bottom, y) + 8
+    return c.render()
 
-    body = f"""
-<g clip-path="url(#card)">
-  <rect width="{w}" height="{h}" fill="url(#sky)"/>
-  <g clip-path="url(#above)">
-    <circle class="glow" cx="{sun_x}" cy="{horizon}" r="150" fill="{t['sun1']}" opacity="0.30" filter="url(#glow)"/>
-    <g class="sun"><circle cx="{sun_x}" cy="{horizon}" r="{sun_r}" fill="url(#sun)"/></g>
-  </g>
-  <g class="rings" fill="none" stroke="{t['line']}" stroke-opacity="0.22">
-    <circle cx="{sun_x}" cy="{horizon}" r="108" stroke-dasharray="2 6"/>
-    <circle cx="{sun_x}" cy="{horizon}" r="140" stroke-dasharray="1 9"/>
-  </g>
-  <line x1="{sun_x}" y1="{horizon}" x2="{sun_x + 108 * math.cos(math.radians(-38)):.1f}" y2="{horizon + 108 * math.sin(math.radians(-38)):.1f}" stroke="{t['line']}" stroke-opacity="0.3" stroke-dasharray="3 3"/>
-  <text x="{sun_x + 60}" y="{horizon - 70}" class="mono faint" font-size="10">r 108</text>
-  <path d="M{sun_x - 6} {horizon - 120} h12 M{sun_x} {horizon - 126} v12" stroke="{t['line']}" stroke-opacity="0.35"/>
-  {birds}
-  <rect y="{horizon}" width="{w}" height="{h - horizon}" fill="url(#ground)"/>
-  <line x1="40" y1="{horizon}" x2="{w - 40}" y2="{horizon}" stroke="{t['line']}" stroke-opacity="0.45"/>
-  {ticks}{ruler_labels}
-</g>
-<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="24" fill="none" stroke="{t['mat_border']}"/>
 
-<text x="56" y="76" class="mono faint" font-size="10.5">h1 · serif · 68 / 72</text>
-<path d="M44 92 v66 M40 92 h8 M40 158 h8" stroke="{t['peach']}" stroke-opacity="0.8"/>
-<text x="56" y="152" class="serif" font-size="68" letter-spacing="-1">Adalyn Lou</text>
-<text x="58" y="196" class="serif muted" font-size="23" font-style="italic">a product designer who writes the code.</text>
-<text x="58" y="238" class="muted" font-size="15">I build AI tools that explain themselves, and learning apps</text>
-<text x="58" y="260" class="muted" font-size="15">that are patient with people. M.S. CS at Northeastern, GPA 4.0.</text>
+# --- section headers -------------------------------------------------------
 
-<text x="58" y="346" class="mono" font-size="13"><tspan style="fill:{t['sage']}">~ %</tspan> open --to "Summer 2027 SDE internships"  <tspan class="faint"># SF Bay Area</tspan></text>
-<rect class="caret" x="{58 + 62 * 13 * 0.6:.0f}" y="335" width="8" height="15" fill="{t['peach']}"/>
-"""
-    css = f"""
-.sun {{ animation: rise 9s ease-in-out infinite alternate; }}
-@keyframes rise {{ from {{ transform: translateY(16px); }} to {{ transform: translateY(0); }} }}
-.glow {{ animation: breathe 9s ease-in-out infinite alternate; }}
-@keyframes breathe {{ from {{ opacity: 0.18; }} to {{ opacity: 0.34; }} }}
-.rings {{ transform-origin: {sun_x}px {horizon}px; animation: turn 80s linear infinite; }}
-@keyframes turn {{ to {{ transform: rotate(360deg); }} }}
-.birds {{ animation: drift 16s ease-in-out infinite alternate; }}
-@keyframes drift {{ from {{ transform: translate(0, 0); }} 50% {{ transform: translate(22px, -6px); }} to {{ transform: translate(44px, 2px); }} }}
-.caret {{ animation: blink 1.1s steps(1) infinite; }}
-@keyframes blink {{ 50% {{ opacity: 0; }} }}
-"""
-    return doc(w, h, "Adalyn Lou, a product designer who writes the code",
-               "A sunrise over a ruled horizon. Adalyn Lou builds AI tools that explain themselves and learning apps "
-               "that are patient with people. M.S. CS at Northeastern, GPA 4.0. Open to Summer 2027 SDE internships, "
-               "San Francisco Bay Area.", body, t, css, defs)
+SECTIONS = {
+    "work": ("Selected work", "Four projects · real screenshots"),
+    "also": ("Also on GitHub", ""),
+    "path": ("The path here", "2015 — 2027"),
+    "toolkit": ("Toolkit", ""),
+}
+
+
+def section(key: str, t: dict) -> str:
+    title, note = SECTIONS[key]
+    c = Canvas(96, title, note or title)
+    c.text(-1, 72, title, "title", 30, t["text1"], tracking=-0.01)
+    if note:
+        label(c, W, 72, note, t["text3"], anchor="end")
+    c.add(f'<line x1="0" y1="95.5" x2="{W}" y2="95.5" stroke="{t["rule"]}"/>')
+    return c.render()
 
 
 # --- project plates --------------------------------------------------------
 
-PLATE_W, PLATE_H = 880, 456
-WIN_W, IMG_W, IMG_H, CHROME = 600, 600, 375, 30
-SRC_W, SRC_H = 1200, 750  # screenshots are stored at 2x the drawn size
+WIN_W, BAR, IMG_H = 560, 28, 350
+SRC_W, SRC_H = 1200, 750
+PAD = 32
 
 KUEUE_TRANSCRIPT = [
-    ("cmd", '$ holmes ask "Why is the Job gpu-train in ml-team stuck Pending?"'),
+    ("cmd", 'holmes ask "Why is the Job gpu-train in ml-team stuck Pending?"'),
     ("", ""),
     ("text", "The Job gpu-train in namespace ml-team is stuck because"),
     ("text", "insufficient GPU quota is available in the ClusterQueue."),
@@ -168,133 +277,147 @@ KUEUE_TRANSCRIPT = [
     ("text", "     2. Increase the ClusterQueue's GPU quota to at least 3"),
     ("root", "ROOT_CAUSE: insufficient_quota"),
 ]
+TERM_TOP, TERM_LEAD = 46, 22
+
+
+def term_target(line: int) -> tuple[float, float]:
+    """A note target in the left gutter of a transcript line, in source pixels."""
+    k = SRC_W / WIN_W
+    return 9 * k, (TERM_TOP + line * TERM_LEAD - 4) * k
+
 
 PLATES = [
     {
-        "id": "tcf", "fig": "FIG. 1", "caption": "TCF Coach, landing page",
+        "id": "tcf", "index": "01", "title": "TCF Coach",
+        "subtitle": "A French exam coach that remembers what you got wrong.",
+        "meta": "Live · Next.js · Postgres · Claude", "live": True,
+        "fig": "Fig. 1", "caption": "The landing page",
         "url": "tcf-coach-dun.vercel.app", "shot": "tcf.jpg", "side": "right",
-        "notes": [((1128, 112), ["The promise, in the", "learner's own words"]),
-                  ((148, 359), ["Start as a guest:", "no sign-up wall"]),
-                  ((880, 610), ["Sessions planned from", "your recurring mistakes"])],
-        "alt": "Screenshot of TCF Coach's landing page, headlined 'French practice that remembers what you got wrong.'",
+        "notes": [((1128, 112), "The promise, in the learner’s own words"),
+                  ((148, 359), "Start as a guest, with no sign-up wall"),
+                  ((880, 610), "Each session is planned from your own recurring mistakes")],
+        "alt": "TCF Coach's landing page, headlined 'French practice that remembers what you got wrong.'",
     },
     {
-        "id": "kueue", "fig": "FIG. 2", "caption": "Holmes + the Kueue toolset, real run on kind",
+        "id": "kueue", "index": "02", "title": "A Kueue toolset for HolmesGPT",
+        "subtitle": "Helps an open-source AI on-call agent explain why a GPU job is stuck.",
+        "meta": "Open source · Kubernetes · Python", "live": False,
+        "fig": "Fig. 2", "caption": "A real run on a kind cluster",
         "url": "zsh — kind-kueue-demo", "shot": None, "side": "left",
-        "notes": [((20, 60), ["Asked in plain words,", "like an on-call engineer"]),
-                  ((20, 360), ["Cites the exact condition", "and message as evidence"]),
-                  ((20, 660), ["Ends with a machine-", "readable root cause"])],
-        "alt": "Terminal transcript: HolmesGPT explains that the Job gpu-train is stuck because its ClusterQueue has 2 GPUs of quota and the Job requests 3, citing QuotaReserved=False.",
+        "notes": [(term_target(0), "Asked the way an on-call engineer would ask"),
+                  (term_target(6), "Cites the exact condition and message as evidence"),
+                  (term_target(12), "Ends with a root cause a machine can read")],
+        "alt": "Terminal transcript of a real run: HolmesGPT explains that the Job gpu-train is stuck because its ClusterQueue has 2 GPUs of quota and the Job asks for 3, citing QuotaReserved=False, and suggests two fixes.",
     },
     {
-        "id": "trace", "fig": "FIG. 3", "caption": "trace.run, 200. Number of Islands",
+        "id": "trace", "index": "03", "title": "trace.run",
+        "subtitle": "Interview algorithms, one line at a time, with a small guide named Bit.",
+        "meta": "Live · Vanilla JS · No build step", "live": True,
+        "fig": "Fig. 3", "caption": "Stepping through 200. Number of Islands",
         "url": "homiel.github.io/trace-run", "shot": "trace.jpg", "side": "right",
-        "notes": [((438, 178), ["Tags light up the lines", "that give a pattern away"]),
-                  ((884, 348), ["Bit explains each of the", "105 steps, aloud if asked"]),
-                  ((750, 689), ["The grid redraws as", "each line runs"])],
-        "alt": "Screenshot of trace.run stepping through Number of Islands: code on the left, the robot guide Bit and the grid on the right.",
+        "notes": [((438, 178), "Tags light up the lines that give a pattern away"),
+                  ((884, 348), "Bit explains each of the 105 steps, out loud if you like"),
+                  ((750, 689), "The grid redraws as each line runs")],
+        "alt": "trace.run stepping through Number of Islands: code on the left, the guide Bit and the grid on the right.",
     },
     {
-        "id": "algo", "fig": "FIG. 4", "caption": "AlgoQuest, course map",
+        "id": "algo", "index": "04", "title": "AlgoQuest",
+        "subtitle": "Short, game-like lessons for algorithm patterns.",
+        "meta": "Live · HTML · CSS · JS", "live": True,
+        "fig": "Fig. 4", "caption": "The course map",
         "url": "homiel.github.io/algo-quest", "shot": "algo.jpg", "side": "left",
-        "notes": [((119, 229), ["A mascot, so practice", "feels like play"]),
-                  ((314, 576), ["Progress lives in the", "browser; no account"]),
-                  ((120, 672), ["One clear next step,", "always in reach"])],
-        "alt": "Screenshot of AlgoQuest's course map: a friendly green mascot, 'Learn algorithms one tap at a time', and course cards.",
+        "notes": [((119, 229), "A mascot, so practice feels like play"),
+                  ((314, 576), "Progress lives in the browser, no account needed"),
+                  ((120, 672), "One clear next step, always within reach")],
+        "alt": "AlgoQuest's course map: a friendly green mascot, 'Learn algorithms one tap at a time', and course cards.",
     },
 ]
 
 
-def terminal_body(x: float, y: float) -> str:
+def terminal(c: Canvas, x: float, y: float) -> None:
+    c.add(f'<rect x="{x}" y="{y}" width="{WIN_W}" height="{IMG_H}" fill="{TERMINAL["bg"]}"/>')
     colors = {"cmd": TERMINAL["text"], "text": TERMINAL["text"], "dim": TERMINAL["dim"],
-              "hot": "#FF9776", "root": "#F2B05E", "": TERMINAL["text"]}
-    out = f'<rect x="{x}" y="{y}" width="{IMG_W}" height="{IMG_H}" fill="{TERMINAL["bg"]}"/>'
+              "hot": TERMINAL["hot"], "root": TERMINAL["root"]}
     for i, (kind, line) in enumerate(KUEUE_TRANSCRIPT):
         if not line:
             continue
-        ly = y + 34 + i * 25
-        delay = 0.25 * i
+        ly = y + TERM_TOP + i * TERM_LEAD
         if kind == "cmd":
-            content = f'<tspan style="fill:#8CC79C">$</tspan>{escape(line[1:])}'
+            c.text(x + 24, ly, "$", "mono-bold", 12, TERMINAL["prompt"])
+            c.text(x + 24 + measure("$ ", "mono", 12), ly, line, "mono", 12, colors[kind])
         else:
-            content = escape(line)
-        out += (f'<text class="mono tline" x="{x + 22}" y="{ly}" font-size="12" '
-                f'style="fill:{colors[kind]}; animation-delay:{delay:.2f}s">{content}</text>')
-    return out
+            c.text(x + 24, ly, line, "mono-bold" if kind in ("hot", "root") else "mono", 12, colors[kind])
 
 
-def plate(p: dict, t: dict) -> str:
-    w, h = PLATE_W, PLATE_H
-    fx = 28 if p["side"] == "right" else w - 28 - WIN_W
-    fy = 26
-    col_x = fx + WIN_W + 24 if p["side"] == "right" else 28
-    col_w = w - col_x - 20 if p["side"] == "right" else fx - 24 - 28
-    img_y = fy + CHROME
+def plate(p: dict, t: dict, top: float = 40) -> str:
+    c = Canvas(0, f"{p['index']} {p['title']}: {p['subtitle']}",
+               p["alt"] + " Notes: " + "; ".join(n for _, n in p["notes"]) + ".")
 
-    defs = f"""
-<filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#3A2418" flood-opacity="0.16"/></filter>
-<clipPath id="win"><rect x="{fx}" y="{fy}" width="{WIN_W}" height="{CHROME + IMG_H}" rx="12"/></clipPath>"""
+    # Header
+    label(c, 0, top + 12, p["index"], t["accent"])
+    meta_x = W
+    label(c, meta_x, top + 12, p["meta"], t["text3"], anchor="end")
+    if p["live"]:
+        meta_w = measure(p["meta"].upper(), "mono", 11.5, 0.08)
+        c.add(f'<circle cx="{meta_x - meta_w - 10:.1f}" cy="{top + 8}" r="3.5" fill="{t["sage"]}"/>')
+    c.text(-1, top + 56, p["title"], "title", 30, t["text1"], tracking=-0.01)
+    c.text(0, top + 86, p["subtitle"], "text", 17, t["text2"])
 
+    # Mat and window
+    mat_y = top + 110
+    mat_h = PAD + BAR + IMG_H + PAD
+    win_x = PAD if p["side"] == "right" else W - PAD - WIN_W
+    win_y = mat_y + PAD
+    img_y = win_y + BAR
+    col_x = win_x + WIN_W + 48 if p["side"] == "right" else PAD
+    col_w = W - PAD - col_x if p["side"] == "right" else win_x - 48 - PAD
+
+    c.defs.append(f"""
+<filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="#2A1A10" flood-opacity="{t['shadow']}"/></filter>
+<clipPath id="win"><rect x="{win_x}" y="{win_y}" width="{WIN_W}" height="{BAR + IMG_H}" rx="10"/></clipPath>""")
+    c.add(f'<rect x="0.5" y="{mat_y + 0.5}" width="{W - 1}" height="{mat_h - 1}" rx="16" fill="{t["mat"]}" stroke="{t["mat_line"]}"/>')
+    c.add(f'<rect x="{win_x}" y="{win_y}" width="{WIN_W}" height="{BAR + IMG_H}" rx="10" fill="{t["bar"]}" filter="url(#shadow)"/>')
+    c.add('<g clip-path="url(#win)">')
+    c.add(f'<rect x="{win_x}" y="{win_y}" width="{WIN_W}" height="{BAR}" fill="{t["bar"]}"/>')
     if p["shot"]:
         data = base64.b64encode((SHOTS / p["shot"]).read_bytes()).decode()
-        content = (f'<image x="{fx}" y="{img_y}" width="{IMG_W}" height="{IMG_H}" preserveAspectRatio="xMidYMid slice" '
-                   f'href="data:image/jpeg;base64,{data}" xlink:href="data:image/jpeg;base64,{data}"/>')
+        c.add(f'<image x="{win_x}" y="{img_y}" width="{WIN_W}" height="{IMG_H}" preserveAspectRatio="xMidYMid slice" '
+              f'href="data:image/jpeg;base64,{data}" xlink:href="data:image/jpeg;base64,{data}"/>')
     else:
-        content = terminal_body(fx, img_y)
+        terminal(c, win_x, img_y)
+    c.add("</g>")
+    c.add(f'<rect x="{win_x + 0.5}" y="{win_y + 0.5}" width="{WIN_W - 1}" height="{BAR + IMG_H - 1}" rx="10" fill="none" stroke="{t["bar_line"]}"/>')
+    for i, color in enumerate(("#E9876B", "#E8B75C", "#86C59B")):
+        c.add(f'<circle cx="{win_x + 16 + i * 14}" cy="{win_y + BAR / 2}" r="4" fill="{color}"/>')
+    c.text(win_x + WIN_W / 2, win_y + 18, p["url"], "mono", 10.5, t["text3"], anchor="middle")
 
-    body = f"""
-<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="22" fill="{t['mat']}" stroke="{t['mat_border']}"/>
-<g filter="url(#shadow)"><rect x="{fx}" y="{fy}" width="{WIN_W}" height="{CHROME + IMG_H}" rx="12" fill="{t['chrome']}"/></g>
-<g clip-path="url(#win)">
-  <rect x="{fx}" y="{fy}" width="{WIN_W}" height="{CHROME}" fill="{t['chrome']}"/>
-  {content}
-</g>
-<rect x="{fx + 0.5}" y="{fy + 0.5}" width="{WIN_W - 1}" height="{CHROME + IMG_H - 1}" rx="12" fill="none" stroke="{t['window_border']}"/>
-<circle cx="{fx + 16}" cy="{fy + 15}" r="4.5" fill="#F08C6E"/><circle cx="{fx + 31}" cy="{fy + 15}" r="4.5" fill="#F2C063"/><circle cx="{fx + 46}" cy="{fy + 15}" r="4.5" fill="#8CC79C"/>
-<text x="{fx + WIN_W / 2}" y="{fy + 19}" text-anchor="middle" class="mono faint" font-size="10.5">{escape(p['url'])}</text>
+    # Caption, top-aligned with the window
+    label(c, col_x, win_y + 10, p["fig"], t["text3"], size=10.5)
+    cap_lines = wrap(p["caption"], "italic", 17, col_w)
+    for i, line in enumerate(cap_lines):
+        c.text(col_x, win_y + 38 + i * 24, line, "italic", 17, t["text1"])
+    floor = win_y + 38 + (len(cap_lines) - 1) * 24
 
-<text x="{col_x}" y="62" class="mono faint" font-size="10.5" letter-spacing="1">{p['fig']}</text>
-<line x1="{col_x}" y1="74" x2="{col_x + 26}" y2="74" stroke="{t['peach']}" stroke-width="2"/>
-"""
-    # Caption may need two lines in the narrow column.
-    words, lines, cur = p["caption"].split(), [], ""
-    for word in words:
-        trial = f"{cur} {word}".strip()
-        if len(trial) * 16 * 0.47 > col_w and cur:
-            lines.append(cur)
-            cur = word
-        else:
-            cur = trial
-    lines.append(cur)
-    for i, line in enumerate(lines):
-        body += f'<text x="{col_x}" y="{100 + i * 22}" class="serif" font-size="17" font-style="italic">{escape(line)}</text>'
+    # Notes, each set level with its target when there is room
+    sx, sy = WIN_W / SRC_W, IMG_H / SRC_H
+    edge = win_x + WIN_W + 12 if p["side"] == "right" else win_x - 12
+    near = col_x - 12 if p["side"] == "right" else col_x + col_w + 12
+    for n, ((tx, ty), note) in enumerate(p["notes"], start=1):
+        px, py = win_x + tx * sx, img_y + ty * sy
+        lines = wrap(note, "text", 13.5, col_w - 24)
+        base = max(py + 4.5, floor + 40)
+        floor = base + (len(lines) - 1) * 20
+        assert floor < mat_y + mat_h - PAD + 4, (p["id"], n)
+        mid = base - 4.5
+        c.add(f'<polyline points="{px:.1f},{py:.1f} {edge:.1f},{py:.1f} {near:.1f},{mid:.1f}" fill="none" '
+              f'stroke="{t["accent"]}" stroke-width="1" stroke-linejoin="round"/>')
+        c.add(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" fill="{t["accent"]}" stroke="{t["ring"]}" stroke-width="2"/>')
+        c.text(col_x, base, str(n), "italic", 15, t["accent"])
+        for i, line in enumerate(lines):
+            c.text(col_x + 22, base + i * 20, line, "text", 13.5, t["text2"])
 
-    scale_x, scale_y = IMG_W / SRC_W, IMG_H / SRC_H
-    last_y = 100 + len(lines) * 22 + 10
-    for n, ((sx, sy), note) in enumerate(p["notes"], start=1):
-        px, py = fx + sx * scale_x, img_y + sy * scale_y
-        ty = max(py + 4, last_y + 28)
-        last_y = ty + 18
-        assert ty < h - 24, (p["id"], n)
-        for line in note:
-            assert len(line) * 11 * 0.61 < col_w - 22, (p["id"], line)
-        anchor_x = col_x - 10 if p["side"] == "right" else col_x + col_w + 10
-        text_x = col_x + 22
-        body += (f'<path d="M{px:.1f} {py:.1f} L{anchor_x:.1f} {ty - 4:.1f}" stroke="{t["peach"]}" stroke-width="1.2" fill="none"/>'
-                 f'<circle cx="{px:.1f}" cy="{py:.1f}" r="5" fill="{t["peach"]}" stroke="#FFFFFF" stroke-width="1.5"/>'
-                 f'<circle class="ping" cx="{px:.1f}" cy="{py:.1f}" r="5" fill="none" stroke="{t["peach"]}" style="transform-origin:{px:.1f}px {py:.1f}px; animation-delay:{n * 0.7:.1f}s"/>'
-                 f'<text x="{col_x}" y="{ty}" class="serif" font-size="15" font-style="italic" style="fill:{t["peach"]}">{n}</text>')
-        for i, line in enumerate(note):
-            body += f'<text x="{text_x}" y="{ty + i * 17}" class="mono muted" font-size="11">{escape(line)}</text>'
-
-    css = """
-.ping { animation: ping 3.2s ease-out infinite; }
-@keyframes ping { 0% { transform: scale(1); opacity: 0.9; } 60%, 100% { transform: scale(3); opacity: 0; } }
-.tline { animation: type 14s ease-out infinite both; }
-@keyframes type { 0% { opacity: 0; } 4%, 92% { opacity: 1; } 100% { opacity: 0; } }
-"""
-    return doc(w, h, f"{p['fig']}: {p['caption']}", p["alt"] + " Annotations: " +
-               "; ".join(" ".join(n) for _, n in p["notes"]) + ".", body, t, css, defs)
+    c.height = mat_y + mat_h + 2
+    return c.render()
 
 
 # --- path ------------------------------------------------------------------
@@ -312,46 +435,63 @@ PATH = [
 
 
 def path_art(t: dict) -> str:
-    w, h, start, step = 880, 250, 90, 100
+    h, start, step = 288, 88, 100.6
+    c = Canvas(h + 24, "The path here",
+               "From designing to engineering: " + "; ".join(f"{y}, {o}, {r}" for y, o, r in PATH) + ".")
+    top = 24
 
     def y_at(x: float) -> float:
-        u = (x - 40) / 800
-        return 150 - 46 * u + 16 * math.sin(u * math.pi * 3)
+        u = (x - 32) / (W - 64)
+        return top + 152 - 36 * u + 12 * math.sin(u * math.pi * 3)
 
-    d = "M40 {:.1f} ".format(y_at(40)) + " ".join(f"L{x} {y_at(x):.1f}" for x in range(45, 841, 5))
-    defs = f"""
-<linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
-  <stop offset="0" stop-color="{t['peach']}"/><stop offset="0.72" stop-color="{t['peach']}"/><stop offset="0.8" stop-color="{t['amber']}"/><stop offset="1" stop-color="{t['amber']}"/>
-</linearGradient>"""
-    body = f"""
-<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="22" fill="{t['mat']}" stroke="{t['mat_border']}"/>
-<path d="{d}" fill="none" stroke="url(#trail)" stroke-width="2.5" stroke-linecap="round"/>
-<text x="40" y="232" class="mono faint" font-size="10.5" letter-spacing="1">DESIGNING</text>
-<text x="{w - 40}" y="232" text-anchor="end" class="mono faint" font-size="10.5" letter-spacing="1">ENGINEERING</text>
-"""
+    split = start + step * 5.5
+    c.add(f'<rect x="0.5" y="{top + 0.5}" width="{W - 1}" height="{h - 1}" rx="16" fill="{t["mat"]}" stroke="{t["mat_line"]}"/>')
+    design = "M32 {:.1f} ".format(y_at(32)) + " ".join(f"L{x} {y_at(x):.1f}" for x in range(36, int(split) + 1, 4))
+    eng = "M{:.1f} {:.1f} ".format(split, y_at(split)) + " ".join(f"L{x} {y_at(x):.1f}" for x in range(int(split) + 4, W - 31, 4))
+    c.add(f'<path d="{design}" fill="none" stroke="{t["accent"]}" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>')
+    c.add(f'<path d="{eng}" fill="none" stroke="{t["accent"]}" stroke-width="2.5" stroke-linecap="round"/>')
+    label(c, PAD, top + h - 20, "Designing", t["text3"], size=10.5)
+    label(c, W - PAD, top + h - 20, "Engineering", t["text3"], anchor="end", size=10.5)
+
     for i, (year, org, role) in enumerate(PATH):
         x = start + i * step
         y = y_at(x)
         above = i % 2 == 0
-        c = t["peach"] if i < 6 else t["amber"]
-        assert len(role) * 12 * 0.53 < 2 * step - 16, role
-        if i == len(PATH) - 1:
-            rays = "".join(
-                f'<line x1="{x + 11 * math.cos(a):.1f}" y1="{y + 11 * math.sin(a):.1f}" x2="{x + 16 * math.cos(a):.1f}" y2="{y + 16 * math.sin(a):.1f}" stroke="{c}" stroke-width="2" stroke-linecap="round"/>'
-                for a in (k * math.pi / 4 for k in range(8)))
-            body += f'<g class="spin" style="transform-origin:{x}px {y:.1f}px">{rays}</g><circle cx="{x}" cy="{y:.1f}" r="7" fill="{c}"/>'
+        assert measure(role, "text", 12) < 2 * step - 16, role
+        last = i == len(PATH) - 1
+        if last:
+            c.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="7" fill="{t["mat"]}" stroke="{t["accent"]}" stroke-width="2" stroke-dasharray="3 3"/>')
         else:
-            body += f'<circle cx="{x}" cy="{y:.1f}" r="6" fill="{t["mat"]}" stroke="{c}" stroke-width="2.5"/>'
-        y0 = y - 66 if above else y + 34
-        body += (f'<text x="{x}" y="{y0:.1f}" text-anchor="middle" class="mono" font-size="11" style="fill:{c}">{year}</text>'
-                 f'<text x="{x}" y="{y0 + 20:.1f}" text-anchor="middle" class="serif" font-size="15.5">{escape(org)}</text>'
-                 f'<text x="{x}" y="{y0 + 37:.1f}" text-anchor="middle" class="muted" font-size="12">{escape(role)}</text>')
-    css = """
-.spin { animation: spin 24s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-"""
-    return doc(w, h, "The path here", "From designing to engineering: " +
-               "; ".join(f"{y}, {o}, {r}" for y, o, r in PATH) + ".", body, t, css, defs)
+            c.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="{t["mat"]}" stroke="{t["accent"]}" stroke-width="2"/>')
+        y0 = top + 40 if above else top + 204
+        tick = (y - 10, top + 86) if above else (y + 10, top + 186)
+        c.add(f'<line x1="{x:.1f}" y1="{tick[0]:.1f}" x2="{x:.1f}" y2="{tick[1]:.1f}" stroke="{t["rule"]}"/>')
+        label(c, x, y0, year, t["accent"], anchor="middle", size=10.5)
+        c.text(x, y0 + 20, org, "title", 15.5, t["text1"], anchor="middle")
+        c.text(x, y0 + 37, role, "text", 12, t["text2"], anchor="middle")
+    return c.render()
+
+
+# --- toolkit ---------------------------------------------------------------
+
+TOOLKIT = [
+    ("Design", ["Figma", "Design systems", "Interaction design", "Conversation design", "Product analytics"]),
+    ("Engineering", ["Python · Java · Rust · TypeScript", "Kubernetes · AWS · Terraform", "Spring Boot · Next.js · Tauri", "Docker · Postgres", "pytest · JUnit"]),
+    ("AI systems", ["LLM tool calling", "Agents and orchestration", "RAG · MCP", "Evals", "Structured outputs"]),
+]
+
+
+def toolkit(t: dict) -> str:
+    col_w, gutter = 264, 44
+    rows = max(len(items) for _, items in TOOLKIT)
+    c = Canvas(56 + rows * 28, "Toolkit", "; ".join(f"{k}: {', '.join(v)}" for k, v in TOOLKIT))
+    for i, (key, items) in enumerate(TOOLKIT):
+        x = i * (col_w + gutter)
+        label(c, x, 24, key, t["text3"], size=10.5)
+        for j, item in enumerate(items):
+            assert measure(item, "text", 15) < col_w, item
+            c.text(x, 56 + j * 28, item, "text", 15, t["text1"])
+    return c.render()
 
 
 def main() -> None:
@@ -359,8 +499,9 @@ def main() -> None:
     for old in OUT.glob("*.svg"):
         old.unlink()
     for theme, t in THEMES.items():
-        files = {"hero": hero(t), "path": path_art(t)}
-        files.update({f"plate-{p['id']}": plate(p, t) for p in PLATES})
+        files = {"hero": hero(t), "path": path_art(t), "toolkit": toolkit(t)}
+        files.update({f"section-{k}": section(k, t) for k in SECTIONS})
+        files.update({f"plate-{p['id']}": plate(p, t, top=24 if i == 0 else 40) for i, p in enumerate(PLATES)})
         for name, svg in files.items():
             (OUT / f"{name}-{theme}.svg").write_text(svg, encoding="utf-8", newline="\n")
     print(f"wrote {len(list(OUT.glob('*.svg')))} files to {OUT}")
