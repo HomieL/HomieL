@@ -12,7 +12,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/plate-unwrite-dark.svg">
-  <img src="assets/plate-unwrite-light.svg" width="100%" alt="01 Unwrite: undoes a bad deploy's writes while traffic keeps flowing. Terminal transcript of a real run on AWS: a bad deploy reprices items to $0 while eight threads keep writing; Unwrite plans 52 repairs in 5.2 s and Step Functions applies them in 4.9 s. Notes: the repair runs while eight threads keep writing; 48 repairs raced a live write and each was re-planned; no item was left wrong without being flagged.">
+  <img src="assets/plate-unwrite-light.svg" width="100%" alt="01 Unwrite: undoes a bad deploy's writes to DynamoDB and S3 while traffic keeps flowing. Terminal transcript of a real run on AWS: a bad deploy reprices items to $0 while eight threads keep writing; Unwrite plans 52 repairs in 5.2 s and Step Functions applies them in 4.9 s. Notes: the repair runs while eight threads keep writing; 48 repairs raced a live write and each was re-planned; no item was left wrong without being flagged.">
 </picture>
 
 [Source](https://github.com/HomieL/unwrite) · [Case study](https://homiel.github.io/work/unwrite/)
@@ -21,9 +21,9 @@
 <summary>How it's built</summary>
 <br>
 
-- A botocore hook stamps every write with its deploy, request and the item versions it read, for about 25 µs per call
-- DynamoDB Streams feed a capture Lambda that keeps each item's history; the planner replays an item without the bad writes, so later writes survive and counters like `stock -= 1` are rebased, not overwritten
-- Repairs are compare-and-set writes fanned out on Step Functions Distributed Map; a write that lands mid-repair triggers a re-plan instead of being clobbered
+- A botocore hook stamps every DynamoDB and S3 write with its deploy, request and the versions it read, for about 25 µs per call; a script that bypasses it is attributed to its IAM role from CloudTrail data events
+- DynamoDB Streams and S3 events feed capture Lambdas that keep each item's and object's history; the planner replays them without the bad writes, so later writes survive and counters like `stock -= 1` are rebased, not overwritten
+- Repairs are compare-and-set writes (DynamoDB conditions, S3 `If-Match`) fanned out on Step Functions Distributed Map; a write that lands mid-repair triggers a re-plan instead of being clobbered
 - Read lineage follows bad values downstream and sorts what it finds into act-now and a watchlist
 - Evaluated against DynamoDB point-in-time restore and AWS's own revert-export, on a deterministic simulation and on real AWS; the report is generated from the raw results
 

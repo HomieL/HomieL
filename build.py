@@ -303,7 +303,7 @@ def term_target(line: int) -> tuple[float, float]:
 PLATES = [
     {
         "id": "unwrite", "index": "01", "title": "Unwrite",
-        "subtitle": "Undo a bad deploy’s writes while traffic keeps flowing.",
+        "subtitle": "Undo a bad deploy’s writes to DynamoDB and S3 while traffic keeps flowing.",
         "meta": "Open source · AWS · Python", "live": False,
         "fig": "Fig. 1", "caption": "A real incident on AWS, repaired under live traffic",
         "url": "zsh — unwrite", "shot": None, "transcript": UNWRITE_TRANSCRIPT, "side": "left",
