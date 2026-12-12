@@ -12,7 +12,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/plate-unwrite-dark.svg">
-  <img src="assets/plate-unwrite-light.svg" width="100%" alt="01 Unwrite: undoes a bad deploy's writes while traffic keeps flowing. Terminal transcript of a real run on AWS: a bad deploy reprices items to $0 while eight threads keep writing; Unwrite plans 52 repairs in 5.2 s and Step Functions applies them in 4.9 s. Notes: the repair runs while eight threads keep writing; 48 repairs raced a live write and each was re-planned; nothing was left silently wrong, where AWS's revert-export left 723 to 861 items wrong.">
+  <img src="assets/plate-unwrite-light.svg" width="100%" alt="01 Unwrite: undoes a bad deploy's writes while traffic keeps flowing. Terminal transcript of a real run on AWS: a bad deploy reprices items to $0 while eight threads keep writing; Unwrite plans 52 repairs in 5.2 s and Step Functions applies them in 4.9 s. Notes: the repair runs while eight threads keep writing; 48 repairs raced a live write and each was re-planned; no item was left wrong without being flagged.">
 </picture>
 
 [Source](https://github.com/HomieL/unwrite) · [Case study](https://homiel.github.io/work/unwrite/)
@@ -25,7 +25,7 @@
 - DynamoDB Streams feed a capture Lambda that keeps each item's history; the planner replays an item without the bad writes, so later writes survive and counters like `stock -= 1` are rebased, not overwritten
 - Repairs are compare-and-set writes fanned out on Step Functions Distributed Map; a write that lands mid-repair triggers a re-plan instead of being clobbered
 - Read lineage follows bad values downstream and sorts what it finds into act-now and a watchlist
-- Measured against DynamoDB point-in-time restore and AWS's own revert-export, in simulation and on real AWS: 0 items left silently wrong, versus 723–861 for revert-export
+- Evaluated against DynamoDB point-in-time restore and AWS's own revert-export, on a deterministic simulation and on real AWS; the report is generated from the raw results
 
 </details>
 
@@ -45,7 +45,6 @@
 - Exam facts come from a provenance-tracked rule store, never from the model's memory
 - 63 lessons in 19 units, and 3,956 core words with native recordings
 - Daily LLM spend caps per user and overall; past a cap it falls back instead of failing
-- Unit, integration and Playwright tests
 
 </details>
 
@@ -64,7 +63,6 @@
 - Covers six ways a job gets stuck: quota, a broken queue reference, admission checks, unmanaged jobs, pod groups, preemption
 - Every LLM-supplied parameter is validated before it reaches the shell
 - Least-privilege RBAC and Helm values generated from the toolset itself
-- 125 offline tests that run each tool against a stub kubectl, plus six reproducible scenarios on real Kueue
 
 </details>
 

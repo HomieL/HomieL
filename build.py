@@ -309,7 +309,7 @@ PLATES = [
         "url": "zsh — unwrite", "shot": None, "transcript": UNWRITE_TRANSCRIPT, "side": "left",
         "notes": [(term_target(4), "The repair runs while eight threads keep writing"),
                   (term_target(8), "48 repairs raced a live write; each was re-planned"),
-                  (term_target(9), "Nothing left silently wrong; AWS’s revert-export left 723–861")],
+                  (term_target(9), "No item left wrong without being flagged")],
         "alt": "Terminal transcript of a real run on AWS: a bad deploy reprices items to $0 while eight threads keep writing; Unwrite plans 52 repairs in 5.2 s, Step Functions applies them in 4.9 s, 48 repairs race a live write and are re-planned, and no item is left silently wrong.",
     },
     {
