@@ -239,7 +239,7 @@ def hero(t: dict) -> str:
 # --- section headers -------------------------------------------------------
 
 SECTIONS = {
-    "work": ("Selected work", "Four projects · real screenshots"),
+    "work": ("Selected work", "Five projects · real runs and screenshots"),
     "also": ("Also on GitHub", ""),
     "path": ("The path here", "2015 — 2027"),
     "toolkit": ("Toolkit", ""),
@@ -277,6 +277,20 @@ KUEUE_TRANSCRIPT = [
     ("text", "     2. Increase the ClusterQueue's GPU quota to at least 3"),
     ("root", "ROOT_CAUSE: insufficient_quota"),
 ]
+UNWRITE_TRANSCRIPT = [  # a real run on the deployed AWS stack, trimmed
+    ("cmd", "uv run python -m eval.aws_run --method unwrite --seed 7"),
+    ("", ""),
+    ("dim", "[01:46:57] phase incident"),
+    ("dim", "[01:47:06] phase post"),
+    ("text", "[01:47:17] history caught up in 4.8s; repairing under live traffic"),
+    ("text", "[01:47:22] planned 52 actions in 5.2s"),
+    ("", ""),
+    ("text", ' "execution": {"status": "SUCCEEDED", "seconds": 4.9,'),
+    ("text", '   "replanned": 48, "applied": 37, "skipped_now_correct": 15},'),
+    ("hot", ' "silent_errors": 0, "lost_good": 0, "residual_bad": 0,'),
+    ("text", ' "act_now": 219, "act_now_justified": 219,'),
+    ("root", ' "contaminated_recall_any_tier": 1.0'),
+]
 TERM_TOP, TERM_LEAD = 46, 22
 
 
@@ -288,10 +302,21 @@ def term_target(line: int) -> tuple[float, float]:
 
 PLATES = [
     {
-        "id": "tcf", "index": "01", "title": "TCF Coach",
+        "id": "unwrite", "index": "01", "title": "Unwrite",
+        "subtitle": "Undo a bad deploy’s writes while traffic keeps flowing.",
+        "meta": "Open source · AWS · Python", "live": False,
+        "fig": "Fig. 1", "caption": "A real incident on AWS, repaired under live traffic",
+        "url": "zsh — unwrite", "shot": None, "transcript": UNWRITE_TRANSCRIPT, "side": "left",
+        "notes": [(term_target(4), "The repair runs while eight threads keep writing"),
+                  (term_target(8), "48 repairs raced a live write; each was re-planned"),
+                  (term_target(9), "Nothing left silently wrong; AWS’s revert-export left 723–861")],
+        "alt": "Terminal transcript of a real run on AWS: a bad deploy reprices items to $0 while eight threads keep writing; Unwrite plans 52 repairs in 5.2 s, Step Functions applies them in 4.9 s, 48 repairs race a live write and are re-planned, and no item is left silently wrong.",
+    },
+    {
+        "id": "tcf", "index": "02", "title": "TCF Coach",
         "subtitle": "A French exam coach that remembers what you got wrong.",
         "meta": "Live · Next.js · Postgres · Claude", "live": True,
-        "fig": "Fig. 1", "caption": "The landing page",
+        "fig": "Fig. 2", "caption": "The landing page",
         "url": "tcf-coach-dun.vercel.app", "shot": "tcf.jpg", "side": "right",
         "notes": [((1128, 112), "The promise, in the learner’s own words"),
                   ((148, 359), "Start as a guest, with no sign-up wall"),
@@ -299,21 +324,21 @@ PLATES = [
         "alt": "TCF Coach's landing page, headlined 'French practice that remembers what you got wrong.'",
     },
     {
-        "id": "kueue", "index": "02", "title": "A Kueue toolset for HolmesGPT",
+        "id": "kueue", "index": "03", "title": "A Kueue toolset for HolmesGPT",
         "subtitle": "Helps an open-source AI on-call agent explain why a GPU job is stuck.",
         "meta": "Open source · Kubernetes · Python", "live": False,
-        "fig": "Fig. 2", "caption": "A real run on a kind cluster",
-        "url": "zsh — kind-kueue-demo", "shot": None, "side": "left",
+        "fig": "Fig. 3", "caption": "A real run on a kind cluster",
+        "url": "zsh — kind-kueue-demo", "shot": None, "transcript": KUEUE_TRANSCRIPT, "side": "left",
         "notes": [(term_target(0), "Asked the way an on-call engineer would ask"),
                   (term_target(6), "Cites the exact condition and message as evidence"),
                   (term_target(12), "Ends with a root cause a machine can read")],
         "alt": "Terminal transcript of a real run: HolmesGPT explains that the Job gpu-train is stuck because its ClusterQueue has 2 GPUs of quota and the Job asks for 3, citing QuotaReserved=False, and suggests two fixes.",
     },
     {
-        "id": "trace", "index": "03", "title": "trace.run",
+        "id": "trace", "index": "04", "title": "trace.run",
         "subtitle": "Interview algorithms, one line at a time, with a small guide named Bit.",
         "meta": "Live · Vanilla JS · No build step", "live": True,
-        "fig": "Fig. 3", "caption": "Stepping through 200. Number of Islands",
+        "fig": "Fig. 4", "caption": "Stepping through 200. Number of Islands",
         "url": "homiel.github.io/trace-run", "shot": "trace.jpg", "side": "right",
         "notes": [((438, 178), "Tags light up the lines that give a pattern away"),
                   ((884, 348), "Bit explains each of the 105 steps, out loud if you like"),
@@ -321,10 +346,10 @@ PLATES = [
         "alt": "trace.run stepping through Number of Islands: code on the left, the guide Bit and the grid on the right.",
     },
     {
-        "id": "algo", "index": "04", "title": "AlgoQuest",
+        "id": "algo", "index": "05", "title": "AlgoQuest",
         "subtitle": "Short, game-like lessons for algorithm patterns.",
         "meta": "Live · HTML · CSS · JS", "live": True,
-        "fig": "Fig. 4", "caption": "The course map",
+        "fig": "Fig. 5", "caption": "The course map",
         "url": "homiel.github.io/algo-quest", "shot": "algo.jpg", "side": "left",
         "notes": [((119, 229), "A mascot, so practice feels like play"),
                   ((314, 576), "Progress lives in the browser, no account needed"),
@@ -334,11 +359,12 @@ PLATES = [
 ]
 
 
-def terminal(c: Canvas, x: float, y: float) -> None:
+def terminal(c: Canvas, x: float, y: float, transcript: list[tuple[str, str]]) -> None:
     c.add(f'<rect x="{x}" y="{y}" width="{WIN_W}" height="{IMG_H}" fill="{TERMINAL["bg"]}"/>')
     colors = {"cmd": TERMINAL["text"], "text": TERMINAL["text"], "dim": TERMINAL["dim"],
               "hot": TERMINAL["hot"], "root": TERMINAL["root"]}
-    for i, (kind, line) in enumerate(KUEUE_TRANSCRIPT):
+    for i, (kind, line) in enumerate(transcript):
+        assert TERM_TOP + i * TERM_LEAD < IMG_H - 12 and measure(line, "mono", 12) < WIN_W - 48, line
         if not line:
             continue
         ly = y + TERM_TOP + i * TERM_LEAD
@@ -384,7 +410,7 @@ def plate(p: dict, t: dict, top: float = 40) -> str:
         c.add(f'<image x="{win_x}" y="{img_y}" width="{WIN_W}" height="{IMG_H}" preserveAspectRatio="xMidYMid slice" '
               f'href="data:image/jpeg;base64,{data}" xlink:href="data:image/jpeg;base64,{data}"/>')
     else:
-        terminal(c, win_x, img_y)
+        terminal(c, win_x, img_y, p["transcript"])
     c.add("</g>")
     c.add(f'<rect x="{win_x + 0.5}" y="{win_y + 0.5}" width="{WIN_W - 1}" height="{BAR + IMG_H - 1}" rx="10" fill="none" stroke="{t["bar_line"]}"/>')
     for i, color in enumerate(("#E9876B", "#E8B75C", "#86C59B")):
@@ -476,7 +502,7 @@ def path_art(t: dict) -> str:
 
 TOOLKIT = [
     ("Design", ["Figma", "Design systems", "Interaction design", "Conversation design", "Product analytics"]),
-    ("Engineering", ["Python · Java · Rust · TypeScript", "Kubernetes · AWS · Terraform", "Spring Boot · Next.js · Tauri", "Docker · Postgres", "pytest · JUnit"]),
+    ("Engineering", ["Python · Java · Rust · TypeScript", "AWS · Kubernetes · Terraform", "Spring Boot · Next.js · Tauri", "Docker · Postgres · DynamoDB", "pytest · JUnit"]),
     ("AI systems", ["LLM tool calling", "Agents and orchestration", "RAG · MCP", "Evals", "Structured outputs"]),
 ]
 
