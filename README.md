@@ -38,8 +38,8 @@
 <a href="https://homiel.github.io/work/kueue-toolset/"><img src="assets/kueue-toolset.jpg" alt="HolmesGPT explaining why a GPU job is stuck in Pending"/></a>
 <h3>☸️ <a href="https://github.com/HomieL/holmesgpt-kueue-toolset">Kueue toolset for HolmesGPT</a></h3>
 <p>Lets a CNCF Sandbox on-call agent explain why a GPU job is stuck in the queue.</p>
-<p>📊 <b>6&nbsp;/&nbsp;6</b> failure scenarios diagnosed on real Kueue; <a href="https://github.com/HolmesGPT/holmesgpt/pull/2375">upstream PR #2375</a></p>
-<p><a href="https://homiel.github.io/work/kueue-toolset/"><b>Case study →</b></a> · <a href="https://github.com/HomieL/holmesgpt-kueue-toolset">Code</a></p>
+<p>📊 <b>6&nbsp;/&nbsp;6</b> failure scenarios diagnosed on a real Kueue cluster</p>
+<p><a href="https://homiel.github.io/work/kueue-toolset/"><b>Case study →</b></a> · <a href="https://github.com/HomieL/holmesgpt-kueue-toolset">Code</a> · <a href="https://github.com/HolmesGPT/holmesgpt/pull/2375">Upstream PR</a></p>
 </td>
 <td width="50%" valign="top">
 <a href="https://frenchlearningplatform.vercel.app"><img src="assets/tcf-coach.jpg" alt="TCF French Learning Platform Today screen"/></a>
