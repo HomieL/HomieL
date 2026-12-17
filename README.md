@@ -1,106 +1,137 @@
 <div align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3200&pause=900&color=B4552F&center=true&vCenter=true&width=600&lines=Hi%2C+I'm+Adalyn+Lou+%F0%9F%91%8B;Product+designer+%E2%86%92+software+engineer;Cloud+infra+%C2%B7+AI+agents+%C2%B7+Developer+tools" alt="Hi, I'm Adalyn Lou"/>
-  <p>
-    <img src="https://raw.githubusercontent.com/MartinHeinz/MartinHeinz/master/wave.gif" width="24px" height="24px"/>
-    <strong>I build software for the moment something goes wrong: a bad deploy, a stuck GPU job, a UI change nobody asked for.</strong>
-  </p>
-  <p><strong>🎯 Seeking Summer 2027 SDE internships</strong></p>
-  <p>
-    <code>🎓 M.S. CS @ Northeastern · GPA 4.0</code>
-    <code>🎨 5 years in product design</code>
-    <code>📍 SF Bay Area</code>
-  </p>
-  <p>
-    <a href="https://homiel.github.io"><img src="https://img.shields.io/badge/Portfolio-homiel.github.io-B4552F?style=flat-square&logo=githubpages&logoColor=white"/></a>
-    <a href="https://www.linkedin.com/in/adalynlou"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=flat-square&logo=linkedin&logoColor=white"/></a>
-    <a href="mailto:adalyn.design@gmail.com"><img src="https://img.shields.io/badge/Email-adalyn.design%40gmail.com-EA4335?style=flat-square&logo=gmail&logoColor=white"/></a>
-  </p>
+
+# Adalyn Lou
+
+**Product designer turned software engineer** · cloud infrastructure, AI agents, developer tools
+
+🎯 Seeking a **Summer 2027 SDE internship** &nbsp;·&nbsp; 🎓 M.S. CS, Northeastern (Dec 2027) · GPA 4.0 &nbsp;·&nbsp; 📍 SF Bay Area
+
+[**Portfolio**](https://homiel.github.io) &nbsp;·&nbsp; [**LinkedIn**](https://www.linkedin.com/in/adalynlou) &nbsp;·&nbsp; [**adalyn.design@gmail.com**](mailto:adalyn.design@gmail.com)
+
 </div>
+
+---
+
+### In 30 seconds
+
+- **I build systems that recover from failure, and measure it.** [Unwrite](https://github.com/HomieL/unwrite) repairs a bad deploy on real AWS with **0** items left silently wrong, where AWS's own revert tool left **723–861**.
+- **I report the honest number.** [UI Sentinel](https://github.com/HomieL/ui-sentinel) publishes its held-out result (**10 of 11** regressions caught on unseen pages) next to its tuned one, and says which is which.
+- **I start from the person who is stuck.** Five years of product design (Comcast / Xfinity, Slang.AI) before computer science; my projects are tools for on-call engineers, reviewers and learners.
+
+### Featured work
 
 <table>
 <tr>
 <td valign="top" width="50%">
 
-#### 🎓 Education
-<p>
-<strong>Northeastern University</strong> — M.S. Computer Science<br/><code>2026 – Dec 2027</code><br/>
-<strong>Pratt Institute</strong> — M.S. Information Experience Design<br/><code>2019 – 2021</code><br/>
-<strong>UC San Diego</strong> — B.S. Cognitive Science (HCI)<br/><code>2015 – 2019</code>
-</p>
+#### ⏪ [Unwrite](https://github.com/HomieL/unwrite)
+Undo a bad deploy's writes to DynamoDB and S3 **while traffic keeps flowing**, without losing legitimate writes.
 
-#### 🌱 Experience
-<p>
-<strong>Dabbers LLC</strong> — UX/UI Designer, Shopify frontend<br/><code>2024.2 – 2026.3</code><br/>
-<strong>Comcast / Xfinity</strong> — Product Designer, iOS & Android onboarding<br/><code>2021.8 – 2023.7</code><br/>
-<strong>Designity</strong> — UX/UI Designer, AI telemetry platform<br/><code>2021.6 – 2024.6</code><br/>
-<strong>Slang.AI</strong> — Conversation Designer<br/><code>2020.11 – 2021.5</code>
-</p>
+**Built** · write provenance on every boto3 call (~25 µs), history replay that rebases `stock -= 1` instead of overwriting, compare-and-set repair on Step Functions Distributed Map
+
+**Result** · on real AWS with 8 writer threads, **0** items left silently wrong vs **723–861** for AWS revert-export; 52 repairs planned in **5.2 s**, applied in **4.9 s**
+
+`AWS CDK` `DynamoDB` `S3` `Lambda` `Step Functions` `Python`
+<br>[Case study →](https://homiel.github.io/work/unwrite/)
 
 </td>
 <td valign="top" width="50%">
 
-#### ⚡ Highlights
+#### 🛡️ [UI Sentinel](https://github.com/HomieL/ui-sentinel)
+Check whether an **AI-written UI pull request** did what it was asked, and nothing else.
 
-- ⏪ **[unwrite](https://github.com/HomieL/unwrite)**: undoes a bad deploy's writes to **DynamoDB + S3** while traffic keeps flowing; on real AWS, **0** items left silently wrong vs **723–861** for AWS revert-export
-- 🛡️ **[ui-sentinel](https://github.com/HomieL/ui-sentinel)**: checks AI-written UI PRs; caught **10 of 11** regressions on real pages it had never seen
-- ☸️ **[holmesgpt-kueue-toolset](https://github.com/HomieL/holmesgpt-kueue-toolset)**: teaches a **CNCF Sandbox** AI SRE agent to explain stuck GPU jobs; [upstream PR](https://github.com/HolmesGPT/holmesgpt/pull/2375)
-- 🇫🇷 **[TCF Coach](https://github.com/HomieL/TCF-Agentic-French-Learning-Platform)** · [live](https://tcf-coach-dun.vercel.app): a French exam coach where the model can **suggest, never write**, the learner's record
-- 🎮 **[trace-run](https://github.com/HomieL/trace-run)** · **[algo-quest](https://github.com/HomieL/algo-quest)**: algorithm visualizers with **781** narrated steps
+**Built** · one cached model call compiles intent into Playwright assertions; a layered diff checks DOM and accessibility, then geometry, then pixels; a Postgres-queued service that survives killed workers
+
+**Result** · **10 of 11** regressions caught on unseen real pages; false findings **375 → 0** vs a pixel diff; **7×** throughput after tracing a ceiling to the GIL
+
+`Python` `Playwright` `FastAPI` `PostgreSQL` `Docker` `C++`
+<br>[Case study →](https://homiel.github.io/work/ui-sentinel/)
+
+</td>
+</tr>
+<tr>
+<td valign="top" width="50%">
+
+#### ☸️ [Kueue toolset for HolmesGPT](https://github.com/HomieL/holmesgpt-kueue-toolset)
+Teach a **CNCF Sandbox** AI on-call agent to explain why a GPU or batch job is stuck, with evidence.
+
+**Built** · six read-only tools that walk Job → Workload → queues → admission checks; validated shell parameters; least-privilege RBAC; [upstream PR #2375](https://github.com/HolmesGPT/holmesgpt/pull/2375)
+
+**Result** · **6 of 6** failure scenarios diagnosed on a kind cluster running real Kueue, each answer citing the exact condition it read
+
+`Kubernetes` `Kueue` `Bash` `jq` `Python` `kind`
+<br>[Case study →](https://homiel.github.io/work/kueue-toolset/)
+
+</td>
+<td valign="top" width="50%">
+
+#### 🇫🇷 [TCF Coach](https://github.com/HomieL/TCF-Agentic-French-Learning-Platform) · [live](https://tcf-coach-dun.vercel.app)
+A French exam coach that remembers what you got wrong, where the **model can suggest but never write** the learner's record.
+
+**Built** · Claude grading behind a deterministic state machine that drops any correction not quoted verbatim; spaced review; exam facts from a source-tracked rule store; per-user AI budgets
+
+**Result** · B2 vocabulary coverage **89.8% → 93.9%** on held-out texts; live, usable without an account
+
+`Next.js` `TypeScript` `Postgres` `Claude` `Vercel`
+<br>[Case study →](https://homiel.github.io/work/tcf-coach/)
 
 </td>
 </tr>
 </table>
 
-### ☁️ Cloud Infrastructure & Reliability
+### More projects
 
-| Project | What it is | Measured |
+| Project | What it is | Links |
 |---|---|---|
-| [**unwrite**](https://github.com/HomieL/unwrite) · [case study](https://homiel.github.io/work/unwrite/) | Undo a bad deploy, script or migration on DynamoDB and S3 without losing legitimate writes: a botocore hook stamps every write with its deploy and reads (~25 µs per call), the planner replays each item's history without the bad writes (rebasing `stock -= 1` instead of overwriting), and repairs are compare-and-set writes on Step Functions Distributed Map · CDK, Lambda, Streams, CloudTrail | items left silently wrong on real AWS, 8 writer threads: **0** vs 723–861 (revert-export) · 52 repairs planned in **5.2 s**, applied in **4.9 s** while traffic kept writing |
-| [**holmesgpt-kueue-toolset**](https://github.com/HomieL/holmesgpt-kueue-toolset) · [case study](https://homiel.github.io/work/kueue-toolset/) | Six read-only tools that let HolmesGPT walk a stuck Kubernetes batch job from Job → Workload → LocalQueue → ClusterQueue → admission checks, citing the exact condition it read · validated shell parameters, least-privilege RBAC, [upstream PR #2375](https://github.com/HolmesGPT/holmesgpt/pull/2375) | **6 / 6** failure scenarios diagnosed on a kind cluster running real Kueue · found a pod-finalizer deadlock that hung eval teardown |
+| **Adalyn Interview Prep** | Desktop interview coach: a Rust backend streams three LLM providers; study notes come from three parallel calls over the source | [code](https://github.com/HomieL/adalyn-interview-prep) · [case study](https://homiel.github.io/work/interview-prep/) |
+| **trace.run** | Interview algorithms one line at a time, narrated by a robot named Bit; 11 problems in one file, no build step | [live](https://homiel.github.io/trace-run/) · [code](https://github.com/HomieL/trace-run) |
+| **AlgoQuest** | Duolingo-style algorithm lessons where every answer is computed by the algorithm itself | [live](https://homiel.github.io/algo-quest/) · [code](https://github.com/HomieL/algo-quest) |
 
-### 🤖 AI Agents & Developer Tools
+### Experience & education
 
-| Project | What it is | Measured |
-|---|---|---|
-| [**ui-sentinel**](https://github.com/HomieL/ui-sentinel) · [case study](https://homiel.github.io/work/ui-sentinel/) | Checks whether an AI-written UI pull request did what it was asked, and nothing else: one cached model call compiles the intent into Playwright assertions, then a layered diff (DOM and accessibility tree → geometry → pixels only where structure can't explain) labels each change intended, regression or incomplete · FastAPI, PostgreSQL queue, crash recovery | **10 / 11** regressions caught on unseen real pages · false findings **375 → 0** vs a pixel-diff baseline · **7×** throughput at 8 workers after tracing a ceiling to the GIL |
-| [**TCF Coach**](https://github.com/HomieL/TCF-Agentic-French-Learning-Platform) · [live](https://tcf-coach-dun.vercel.app) · [case study](https://homiel.github.io/work/tcf-coach/) | Adaptive French for the TCF Canada exam: a persistent learner model, spaced review, and Claude grading behind a deterministic state machine that drops any correction not quoted verbatim; exam facts come from a provenance-tracked rule store · Next.js, Postgres, Vercel | B2 vocabulary coverage on held-out texts **89.8% → 93.9%** · per-user AI budgets that fall back to answer-key grading instead of failing |
+<table>
+<tr>
+<td valign="top" width="58%">
 
-### 📱 Apps & Learning Tools
+**Dabbers LLC** · UX/UI Designer · <sub>2024 – 2026</sub><br>
+Built Shopify storefront components in Liquid and JavaScript; used analytics to find and fix friction in browsing and checkout.
 
-| Project | What it is |
-|---|---|
-| [**adalyn-interview-prep**](https://github.com/HomieL/adalyn-interview-prep) · [case study](https://homiel.github.io/work/interview-prep/) | Desktop interview coach · Tauri 2 with a Rust backend that streams three LLM providers, three-way parallel study-note synthesis, layered JSON recovery |
-| [**trace-run**](https://github.com/HomieL/trace-run) · [live](https://homiel.github.io/trace-run/) | Interview algorithms one line at a time, narrated by a robot named Bit · 11 problems, one file, no build step |
-| [**algo-quest**](https://github.com/HomieL/algo-quest) · [live](https://homiel.github.io/algo-quest/) | Duolingo-style algorithm lessons where every answer is computed by the algorithm itself, plus a recursion-tree playground |
+**Comcast / Xfinity** · Product Designer · <sub>2021 – 2023</sub><br>
+Onboarding and activation for Xfinity on iOS and Android; led the component migration from Sketch to Figma.
 
-### 🛠️ Tech Stack
+**Designity** · UX/UI Designer, freelance · <sub>2021 – 2024</sub><br>
+Workflows for an AI telemetry and log-analysis platform, defined with its backend engineers.
 
-<p>
-  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white"/>
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Java-ED8B00?style=flat-square&logo=openjdk&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white"/>
-  <img src="https://img.shields.io/badge/C++-00599C?style=flat-square&logo=cplusplus&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Bash-4EAA25?style=flat-square&logo=gnubash&logoColor=white"/>
-</p>
-<p>
-  <img src="https://img.shields.io/badge/AWS-232F3E?style=flat-square&logo=amazonwebservices&logoColor=white"/>
-  <img src="https://img.shields.io/badge/DynamoDB-4053D6?style=flat-square&logo=amazondynamodb&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Kubernetes-326CE5?style=flat-square&logo=kubernetes&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Terraform-844FBA?style=flat-square&logo=terraform&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white"/>
-  <img src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white"/>
-</p>
-<p>
-  <img src="https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white"/>
-  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Spring_Boot-6DB33F?style=flat-square&logo=springboot&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Tauri-24C8D8?style=flat-square&logo=tauri&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Claude_·_MCP-111111?style=flat-square&logo=anthropic&logoColor=white"/>
-  <img src="https://img.shields.io/badge/Figma-F24E1E?style=flat-square&logo=figma&logoColor=white"/>
-</p>
+**Slang.AI** · Conversation Designer · <sub>2020 – 2021</sub><br>
+Conversational self-service flows in Dialogflow; reported customer satisfaction rose from **50% to 76%**.
+
+</td>
+<td valign="top" width="42%">
+
+**Northeastern University**<br>
+M.S. Computer Science · GPA 4.0 · <sub>Dec 2027</sub><br>
+<sub>Distributed Systems, Cloud Computing, Algorithms, OOD</sub>
+
+**Pratt Institute**<br>
+M.S. Information Experience Design · <sub>2021</sub>
+
+**UC San Diego**<br>
+B.S. Cognitive Science, HCI · <sub>2019</sub>
+
+</td>
+</tr>
+</table>
+
+### Skills
+
+**Languages** · Python, TypeScript, Java, Rust, C++, SQL, Bash<br>
+**Cloud & infra** · AWS (DynamoDB, S3, Lambda, Step Functions, CDK), Kubernetes, Terraform, Docker, PostgreSQL<br>
+**AI systems** · LLM tool calling, structured outputs, agents, evaluation design, MCP<br>
+**Testing** · pytest, Playwright, Vitest, JUnit, property-based and mutation testing<br>
+**Design** · Figma, design systems, interaction and conversation design, product analytics
+
+---
 
 <div align="center">
-  <sub>Every number above comes from a results file or a real run in its repo. Each <a href="https://homiel.github.io">case study</a> lists the method and the caveats.</sub>
+<sub>Every number above comes from a results file or a real run in its repo. The <a href="https://homiel.github.io">case studies</a> show the method and the caveats.</sub>
 </div>
