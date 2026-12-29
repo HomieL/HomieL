@@ -1,110 +1,91 @@
-<div align="center">
-  <h1>Adalyn Lou</h1>
-  <p><b>I work on failures that look like success.</b></p>
-  <p>Backend and AI infrastructure, mostly for the cases where<br/>everything returns 200 and something is still wrong.</p>
-  <p>
-    <code>M.S. CS @ Northeastern · GPA 4.0</code>
-    <code>SF Bay Area</code>
-    <code>Looking for a Summer 2027 internship</code>
-  </p>
-  <p>
-    <a href="https://homiel.github.io">Portfolio</a> ·
-    <a href="https://www.linkedin.com/in/adalynlou">LinkedIn</a> ·
-    <a href="mailto:adalyn.design@gmail.com">adalyn.design@gmail.com</a>
-  </p>
-</div>
+<a href="https://homiel.github.io"><img src="assets/banner.svg" width="100%" alt="Adalyn Lou. I build backend and AI infrastructure."/></a>
 
-<table>
-<tr>
-<th width="20%" align="left">Project</th>
-<th width="21%" align="left">It looks fine</th>
-<th width="26%" align="left">It isn’t</th>
-<th width="33%" align="left">What I built, and what changed</th>
-</tr>
-<tr><td colspan="4"><b>LLM inference and Kubernetes</b></td></tr>
-<tr>
-<td valign="top"><b><a href="https://github.com/durable-inference/resume-verify">resume-verify</a></b><br/><sub>LLM stream recovery<br/>Python, vLLM</sub></td>
-<td valign="top">A cut-off LLM response resumes and returns 200.</td>
-<td valign="top">The chat template closed <code>&lt;think&gt;</code>, so the model skipped the rest of its reasoning.</td>
-<td valign="top">Resume from token IDs instead. Output identical to an uninterrupted run: <a href="https://github.com/durable-inference/resume-verify#results"><b>0/33 → 33/33</b></a>.</td>
-</tr>
-<tr>
-<td valign="top"><b><a href="https://homiel.github.io/work/llm-d/">llm-d simulator</a></b><br/><sub>CNCF open source<br/>Go</sub></td>
-<td valign="top">A client that survives a failed request looks fault tolerant.</td>
-<td valign="top">The simulator could only fail a request before its first token, which is the easy case.</td>
-<td valign="top">Four ways to break a stream halfway, and token IDs to resume from. <b>3 PRs merged</b>: <a href="https://github.com/llm-d/llm-d-inference-sim/pull/1040">#1040</a>, <a href="https://github.com/llm-d/llm-d-inference-sim/pull/1094">#1094</a>, <a href="https://github.com/llm-d/llm-d-inference-sim/pull/1108">#1108</a>.</td>
-</tr>
-<tr>
-<td valign="top"><b><a href="https://homiel.github.io/work/llm-d/">llm-d autoscaling</a></b><br/><sub>CNCF open source<br/>Python, PromQL</sub></td>
-<td valign="top">Queues are short and <b>95%</b> of requests look on time.</td>
-<td valign="top">Load is at 20× (simulated). The router is holding requests, and rejected ones count as instant.</td>
-<td valign="top">The scaling advisor now checks the router queue and counts rejections as misses. <b>Merged</b>: <a href="https://github.com/llm-d/llm-d-autoscaling/pull/1717">#1717</a>.</td>
-</tr>
-<tr>
-<td valign="top"><b><a href="https://github.com/HomieL/holmesgpt-kueue-toolset">Kueue toolset</a></b><br/><sub>AI on-call for GPU jobs<br/>Python, Bash, Helm</sub></td>
-<td valign="top">The GPU job is just Pending.</td>
-<td valign="top">The quota is full, the queue name has a typo, or a higher-priority job took its place.</td>
-<td valign="top">Six read-only tools let HolmesGPT work out which. In live runs it <a href="https://homiel.github.io/work/kueue-toolset/"><b>found all three</b></a>.</td>
-</tr>
-<tr><td colspan="4"><b>Backend and cloud</b></td></tr>
-<tr>
-<td valign="top"><b><a href="https://github.com/HomieL/unwrite">Unwrite</a></b><br/><sub>Rollback for DynamoDB and S3<br/>Python, AWS</sub></td>
-<td valign="top">The bad deploy has been reverted.</td>
-<td valign="top">So have good writes that came after it. <b>723 to 861</b> records are wrong and nothing says so.</td>
-<td valign="top">Only the bad writes are undone, while traffic keeps flowing. Silently wrong on real AWS: <a href="https://github.com/HomieL/unwrite/blob/main/docs/evaluation.md#real-aws"><b>0</b></a>. What needs a person gets flagged.</td>
-</tr>
-<tr>
-<td valign="top"><b><a href="https://github.com/HomieL/ui-sentinel">UI Sentinel</a></b><br/><sub>Review for AI-written UI<br/>Python, PostgreSQL</sub></td>
-<td valign="top">The AI’s pull request does what was asked.</td>
-<td valign="top">It also changed something nobody asked for.</td>
-<td valign="top">Checks the page against the PR’s intent. Caught <a href="https://github.com/HomieL/ui-sentinel#real-pages-measured-2026-12-10"><b>10 of 11</b></a> regressions, pixel diff caught 2. False alarms: 302 → <b>22</b>.</td>
-</tr>
-<tr><td colspan="4"><b>AI product</b></td></tr>
-<tr>
-<td valign="top"><b><a href="https://frenchlearningplatform.vercel.app">TCF French</a></b><br/><sub>French tutor, <a href="https://frenchlearningplatform.vercel.app">live</a> · <a href="https://github.com/HomieL/TCF-Agentic-French-Learning-Platform">code</a><br/>TypeScript, PostgreSQL</sub></td>
-<td valign="top">The AI tutor sounds sure of its correction.</td>
-<td valign="top">It can be “correcting” something you never wrote.</td>
-<td valign="top">The app drops claims that don’t quote you, and the model never writes your record. Error recall after LoRA: <a href="https://github.com/HomieL/TCF-Agentic-French-Learning-Platform/blob/main/docs/grading.md#lora-v2-the-same-recipe-on-synth-v2"><b>63.6% → 88.5%</b></a> on synthetic answers.</td>
-</tr>
-</table>
+I’m doing an M.S. in computer science at Northeastern (GPA 4.0) and I live in the Bay Area. Before this I was a product designer for five years, at Comcast, Designity, Slang.AI and Dabbers.
 
-<sub>Numbers link to the runs behind them, caveats included. My llm-d pull requests are under my other account, <a href="https://github.com/pulls?q=is%3Apr+author%3AYichenZhou113+org%3Allm-d">YichenZhou113</a>.</sub>
+I’m looking for a **summer 2027 internship**. [Portfolio](https://homiel.github.io) · [LinkedIn](https://www.linkedin.com/in/adalynlou) · [adalyn.design@gmail.com](mailto:adalyn.design@gmail.com)
 
-### Open one
+<br/>
 
-<table>
-<tr>
-<td width="33%" valign="top">
-<a href="https://frenchlearningplatform.vercel.app"><img src="assets/tcf-coach.jpg" alt="Today screen of the TCF French learning platform"/></a><br/>
-<b><a href="https://frenchlearningplatform.vercel.app">TCF French</a></b><br/><sub>Start as a guest, no account needed</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://homiel.github.io/trace-run/"><img src="assets/trace-run.jpg" alt="trace.run stepping through Number of Islands"/></a><br/>
-<b><a href="https://homiel.github.io/trace-run/">trace.run</a></b><br/><sub>Watch an algorithm run line by line</sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://homiel.github.io/algo-quest/"><img src="assets/algoquest.jpg" alt="An AlgoQuest lesson about stacks"/></a><br/>
-<b><a href="https://homiel.github.io/algo-quest/">AlgoQuest</a></b><br/><sub>Algorithm patterns as short lessons</sub>
-</td>
-</tr>
-</table>
+<a href="https://homiel.github.io/work/llm-d/"><img src="assets/llm-d.svg" align="right" width="400" alt="100 requests: 5 got in and 95 were turned away, but the dashboard says 95% on time."/></a>
 
-Also on the desk: [Interview Prep](https://github.com/HomieL/adalyn-interview-prep), a desktop app with a Rust backend (Tauri) that streams from three LLM providers.
+### llm-d
 
-### Before this
+<sub>Go, Python, PromQL. These are under my other account, <a href="https://github.com/pulls?q=is%3Apr+author%3AYichenZhou113+org%3Allm-d">YichenZhou113</a>.</sub>
 
-I was a product designer for five years. I still start from the same question: what does the person looking at this believe, and is it true?
+An open-source project for running LLMs on Kubernetes. I have four pull requests merged.
 
-- **Dabbers**, 2024 to 2026: storefront pages and components in JavaScript and Shopify Liquid
-- **Designity**, 2021 to 2024: workflows for an AI telemetry and log-analysis platform
-- **Comcast / Xfinity**, 2021 to 2023: onboarding and activation on iOS and Android
-- **Slang.AI**, 2020 to 2021: self-service conversation flows; reported satisfaction went from 50% to 76%
+Three are in its vLLM simulator, so you can break a response halfway and test your recovery without a GPU ([#1040](https://github.com/llm-d/llm-d-inference-sim/pull/1040), [#1094](https://github.com/llm-d/llm-d-inference-sim/pull/1094), [#1108](https://github.com/llm-d/llm-d-inference-sim/pull/1108)). The fourth is in the autoscaling advisor. It was counting rejected requests as fast ones, so a simulated service at 20 times its load still looked 95% on time ([#1717](https://github.com/llm-d/llm-d-autoscaling/pull/1717)).
 
-Before Northeastern I studied information experience design at Pratt (M.S.) and cognitive science at UC San Diego (B.S.).
+<br clear="all"/>
 
-### What I work in
+<a href="https://github.com/durable-inference/resume-verify"><img src="assets/resume-verify.svg" align="left" width="400" alt="Is 221 prime? Resumed from the text, the model says yes. Resumed from token IDs, it says no, 221 is 13 times 17."/></a>
 
-Python, Go, TypeScript, Java, Rust, SQL<br/>
-vLLM, SGLang, PyTorch, LoRA, tool calling, evals<br/>
-Kubernetes, AWS, Docker, Terraform, PostgreSQL, Prometheus<br/>
-React, Next.js, Playwright, Figma
+### resume-verify
+
+<sub>Python, vLLM</sub>
+
+If a server dies while a model is answering, you can hand the text so far to another one and ask it to carry on. This checks whether you still get the same answer.
+
+If the cut came while the model was thinking, I never did: [0 of 33 matched](https://github.com/durable-inference/resume-verify#results), because the chat template closes the thinking block early. With token IDs it was 33 of 33, in vLLM’s batch-invariant mode.
+
+<br clear="all"/>
+
+<a href="https://github.com/HomieL/unwrite"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/unwrite-still.svg"/><img src="assets/unwrite.svg" align="right" width="400" alt="A shop table where a bad deploy sets every price to $0, then the prices are fixed and the sales are kept."/></picture></a>
+
+### Unwrite
+
+<sub>Python, DynamoDB, S3, Lambda, Step Functions</sub>
+
+A bad deploy sets your prices to $0 while people are shopping. Restore the backup and you lose their orders.
+
+Unwrite goes through the history and takes out only what the deploy wrote. On real AWS with traffic running, it left [0 records wrong without a warning](https://github.com/HomieL/unwrite/blob/main/docs/evaluation.md#real-aws). AWS’s own revert-export left 723 to 861. Whatever it can’t decide goes on a list for a person.
+
+<br clear="all"/>
+
+<a href="https://github.com/HomieL/ui-sentinel"><img src="assets/ui-sentinel.svg" align="left" width="400" alt="Before and after a pull request. The button turned blue as asked, but the price got cut off."/></a>
+
+### UI Sentinel
+
+<sub>Python, Playwright, FastAPI, PostgreSQL</sub>
+
+You ask a coding agent for a blue button. You get one, and the price next to it is now cut off.
+
+UI Sentinel compares the page with what the pull request said it would do. On pages it hadn’t seen before it [caught 10 of 11 regressions](https://github.com/HomieL/ui-sentinel#real-pages-measured-2026-12-10) with 22 false alarms. A plain pixel diff caught 2, with 302.
+
+<br clear="all"/>
+
+<a href="https://github.com/HomieL/holmesgpt-kueue-toolset"><img src="assets/kueue-toolset.svg" align="right" width="400" alt="Three jobs that all say Pending: the GPU quota is full, the queue name has a typo, a higher priority job took its place."/></a>
+
+### Kueue toolset
+
+<sub>Python, Bash, Helm, Kubernetes RBAC</sub>
+
+When Kueue holds back a GPU job, all you see is Pending. The reason is spread over four or five other objects.
+
+I wrote six read-only tools that let HolmesGPT, an AI on-call assistant, go and look. Then I broke a test cluster three different ways and asked it what was wrong. It [got all three](https://homiel.github.io/work/kueue-toolset/).
+
+<br clear="all"/>
+
+<a href="https://frenchlearningplatform.vercel.app"><img src="assets/tcf-french.svg" align="left" width="400" alt="A learner’s sentence. One correction is kept because it quotes the sentence, another is dropped because it doesn’t."/></a>
+
+### TCF French
+
+<sub>TypeScript, Next.js, PostgreSQL, LoRA. <a href="https://github.com/HomieL/TCF-Agentic-French-Learning-Platform">Code</a></sub>
+
+A free French course for the TCF Canada exam. You can [try it as a guest](https://frenchlearningplatform.vercel.app).
+
+An AI tutor corrects your writing, and the app throws out any correction that doesn’t quote something you wrote. I’m also fine-tuning a small model to grade. On synthetic answers it went from catching 63.6% of the mistakes to [88.5%](https://github.com/HomieL/TCF-Agentic-French-Learning-Platform/blob/main/docs/grading.md#lora-v2-the-same-recipe-on-synth-v2). It isn’t in the app yet.
+
+<br clear="all"/>
+
+### Smaller things
+
+<a href="https://homiel.github.io/trace-run/"><img src="assets/trace-run.jpg" width="32%" alt="trace.run stepping through Number of Islands"/></a>
+<a href="https://homiel.github.io/algo-quest/"><img src="assets/algoquest.jpg" width="32%" alt="An AlgoQuest lesson about stacks"/></a>
+<a href="https://github.com/HomieL/adalyn-interview-prep"><img src="assets/interview-prep.jpg" width="32%" alt="The coding practice screen in Interview Prep"/></a>
+
+[trace.run](https://homiel.github.io/trace-run/) plays an algorithm back one line at a time. [AlgoQuest](https://homiel.github.io/algo-quest/) teaches the common patterns in short lessons. [Interview Prep](https://github.com/HomieL/adalyn-interview-prep) is a desktop app with a Rust backend, for practicing with Claude, Gemini or OpenAI.
+
+### Tools I use
+
+Python, Go, TypeScript, Java, Rust and SQL. For models, vLLM, SGLang, PyTorch and LoRA. For everything around them, Kubernetes, AWS, Docker, Terraform, PostgreSQL and Prometheus. Figma for design.
