@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="36" viewBox="0 0 400 36" role="img" aria-label="Hi, I'm Adalyn Lou">
+<style>
+text{font:600 20px ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;fill:#4c6fff;white-space:pre}
+@keyframes t0{0%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(18)}10.67%,28.67%{clip-path:inset(0 0 0 0);animation-timing-function:steps(18)}32.33%,100%{clip-path:inset(0 100% 0 0)}}
+.l0{animation:t0 10.8s infinite}
+@keyframes t1{0%,33.33%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(27)}44.00%,62.00%{clip-path:inset(0 0 0 0);animation-timing-function:steps(27)}65.67%,100%{clip-path:inset(0 100% 0 0)}}
+.l1{animation:t1 10.8s infinite}
+@keyframes t2{0%,66.67%{clip-path:inset(0 100% 0 0);animation-timing-function:steps(19)}77.33%,95.33%{clip-path:inset(0 0 0 0);animation-timing-function:steps(19)}99.00%,100%{clip-path:inset(0 100% 0 0)}}
+.l2{animation:t2 10.8s infinite}
+@media (prefers-reduced-motion:reduce){text{animation:none}.l1,.l2{display:none}}
+</style>
+<text class="l0" x="92" y="24" textLength="216">Hi, I'm Adalyn Lou</text>
+<text class="l1" x="38" y="24" textLength="324">Backend &amp; AI infrastructure</text>
+<text class="l2" x="86" y="24" textLength="228">Ex product designer</text>
+</svg>
