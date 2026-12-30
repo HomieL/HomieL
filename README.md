@@ -41,7 +41,7 @@
 - 🔧 **[llm-d](https://homiel.github.io/work/llm-d/)**: **4 merged pull requests** in the simulator and the autoscaler ([#1040](https://github.com/llm-d/llm-d-inference-sim/pull/1040), [#1094](https://github.com/llm-d/llm-d-inference-sim/pull/1094), [#1108](https://github.com/llm-d/llm-d-inference-sim/pull/1108), [#1717](https://github.com/llm-d/llm-d-autoscaling/pull/1717))
 - 🔁 **[resume-verify](https://github.com/durable-inference/resume-verify)**: resuming an LLM answer from token IDs matches the original **60 of 60** times, from text only 27
 - ☸️ **[Kueue toolset](https://github.com/HomieL/holmesgpt-kueue-toolset)**: **six read-only tools** that let an AI on-call agent find out why a GPU job is stuck
-- ⏪ **[Unwrite](https://github.com/HomieL/unwrite)**: undoes a bad deploy on real AWS with **0 records** silently wrong, where AWS’s own tool left 723 and 861
+- ⏪ **[Unwrite](https://github.com/HomieL/unwrite)**: undoes a bad deploy on real AWS with **0 records** silently wrong, where the method in AWS’s revert-export left 723 and 861
 - 🔍 **[UI Sentinel](https://github.com/HomieL/ui-sentinel)**: catches **10 of 11** UI bugs on pages it hadn’t seen, a pixel diff catches 2
 - 🇫🇷 **[TCF French](https://github.com/HomieL/TCF-Agentic-French-Learning-Platform)**: a French course I designed and built, [live here](https://frenchlearningplatform.vercel.app)
 
@@ -62,7 +62,7 @@
 
 | Project | What I did | Measured |
 |---|---|---|
-| [**Unwrite**](https://github.com/HomieL/unwrite) | Built a way to take one bad deploy’s writes out of DynamoDB and S3 under live traffic: write provenance, history replay, compare-and-set repairs on Step Functions | **0** silent errors vs 723 and 861 for AWS revert-export · about 25 µs per write |
+| [**Unwrite**](https://github.com/HomieL/unwrite) | Built a way to take one bad deploy’s writes out of DynamoDB and S3 under live traffic: write provenance, history replay, compare-and-set repairs on Step Functions | **0** silent errors vs 723 and 861 with the method in AWS’s revert-export · about 25 µs per write |
 | [**UI&nbsp;Sentinel**](https://github.com/HomieL/ui-sentinel) | Built a checker for UI pull requests from coding agents: compares page structure before pixels, Postgres as the job queue, pixel diff in C++ | **10/11** bugs, 22 false alarms vs 2/11 and 302 for a pixel diff · 20.9 → **33.9** checks/min on 8 threads |
 | [**TCF&nbsp;French**](https://github.com/HomieL/TCF-Agentic-French-Learning-Platform)<br/>[live](https://frenchlearningplatform.vercel.app) | Designed and built a French course for the TCF Canada exam: rule-based daily planner, AI corrections checked before they count, a LoRA-tuned 1.7B grader (not in the app yet) | errors caught 63.6% → **88.5%** on synthetic answers · failed calls 43 → **1** of 178 |
 
