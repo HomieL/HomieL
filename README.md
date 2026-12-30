@@ -10,7 +10,7 @@ I’m looking for a **summer 2027 internship**. [Portfolio](https://homiel.githu
 
 ### llm-d
 
-<sub>Go, Python, PromQL. These are under my other account, <a href="https://github.com/pulls?q=is%3Apr+author%3AYichenZhou113+org%3Allm-d">YichenZhou113</a>.</sub>
+<sub>Go, Python, PromQL</sub>
 
 An open-source project for running LLMs on Kubernetes. I have four pull requests merged.
 
